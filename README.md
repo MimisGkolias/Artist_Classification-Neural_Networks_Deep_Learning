@@ -1,268 +1,91 @@
-# Artist Classification - Neural Networks & Deep Learning
+# Artist Classification – Neural Networks & Deep Learning
 
-[![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://www.python.org/downloads/)
-[![TensorFlow](https://img.shields.io/badge/TensorFlow-2.x-orange.svg)](https://tensorflow.org/)
-[![Scikit-learn](https://img.shields.io/badge/Scikit--learn-1.x-yellow.svg)](https://scikit-learn.org/)
+Three course projects that classify paintings by artist, moving from classical baselines to CNNs, SVMs on CNN features, and an RBF neural network written from scratch.
 
-## 📋 Overview
+**Course:** Neural Networks and Deep Learning (elective, School of Informatics, Aristotle University of Thessaloniki), 2024
+**Author:** Dimitrios Gkolias
+**Stack:** Python, TensorFlow/Keras, scikit-learn, NumPy, Pandas, Matplotlib
 
-This repository contains three comprehensive machine learning projects developed for the **Neural Networks and Deep Learning** course that I took as an elective from the **Informatics Department, Aristotle University of Thessaloniki**. The projects focus on artist classification using painting images, implementing various machine learning algorithms from traditional methods to advanced deep learning architectures.
+## Dataset
 
-## 🎨 Dataset
+- **Source:** Kaggle, [Best Artworks of All Time](https://www.kaggle.com/datasets/ikarus777/best-artworks-of-all-time)
+- **8,446 paintings by 50 artists**, resized to 128×128 RGB and scaled to [0, 1]
+- **Strongly imbalanced:** from 877 paintings (Van Gogh) down to a few dozen for some artists
+- **11-artist subset:** the artists with 200+ paintings each (Van Gogh, Degas, Picasso, Renoir, Dürer, Gauguin, Goya, Rembrandt, Sisley, Titian, Chagall), used to compare methods on a more balanced problem
+- **Split:** 60% train / 40% test, then 20% of the training set held out for validation (48% / 12% / 40%)
 
-The projects use a curated dataset of **famous artist paintings** containing:
-- **50 different artists** spanning various art movements and periods
-- **12,000+ high-resolution painting images** (128x128 pixels)
-- Artists from diverse genres: Impressionism, Expressionism, Renaissance, Baroque, Cubism, Surrealism, and more
-- Featured artists include Van Gogh, Picasso, Monet, Da Vinci, Michelangelo, Rembrandt, and others
+## Project 1 – Baselines and CNN optimisation
 
-### Top Artists (200+ paintings each):
-- Vincent van Gogh (877 paintings)
-- Edgar Degas (702 paintings) 
-- Pablo Picasso (439 paintings)
-- Pierre-Auguste Renoir (336 paintings)
-- Paul Gauguin (311 paintings)
-- Albrecht Dürer (328 paintings)
-- Alfred Sisley (259 paintings)
-- Marc Chagall (239 paintings)
-- Francisco Goya (291 paintings)
-- Rembrandt (262 paintings)
-- Titian (255 paintings)
+**Baselines (50 artists):** k-NN and Nearest Centroid, implemented both from scratch and with scikit-learn: **13–20% test accuracy**.
 
-## 🚀 Projects Overview
+**CNN:** three Conv2D blocks (32 → 64 → 128 filters) with BatchNormalization and MaxPooling, Dense(256) with Dropout(0.5), trained with class weights, ReduceLROnPlateau and early stopping.
 
-### Project 1: Convolutional Neural Networks (CNNs) with Advanced Optimization
-**Objective:** Develop and optimize CNN architectures for artist classification with comprehensive performance enhancement techniques
+| Experiment | Test accuracy |
+|---|---|
+| Base CNN, 50 artists (learning rate 1e-4) | 32.5% |
+| + augmented oversampling of rare classes (min 150 images per artist), class weights, scheduler, early stopping | 44.9% |
+| Balanced to 150–300 images per artist | 40.9% |
+| Balanced to 150–300 images per artist + data augmentation | 50.9% |
+| **11 artists with 200+ paintings** | **64.5%** |
 
-**Key Components:**
-- **Advanced CNN Architecture:** Custom 3-layer convolutional neural network with modern techniques
-  - Conv2D layers (32→64→128 filters) with ReLU activation
-  - MaxPooling2D for spatial dimension reduction
-  - BatchNormalization for training stability
-  - Dense layers (256 neurons) with Dropout(0.5) for regularization
-- **Performance Enhancement Techniques:**
-  - **Data Augmentation:** Rotation (5°), width/height shifts (0.05), zoom (0.05), horizontal/vertical flips
-  - **Intelligent Class Balancing:** Custom oversampling with augmentation (min 150 samples) and undersampling (max 300 samples)
-  - **Learning Rate Scheduling:** ReduceLROnPlateau (factor=0.1, patience=5)
-  - **Early Stopping:** Patience=20 epochs with best weights restoration
-  - **Class Weighting:** Computed balanced class weights for loss function
-- **Multiple Model Variants:**
-  - Base model with minimum 150 samples per class
-  - Balanced model with 150-300 samples per class using intelligent augmentation
-  - Specialized model for top 11 artists with 200+ paintings
-  - Comparison across different learning rates (0.0001, 0.0005, 0.01)
+Augmentation is applied only to the training data; validation and test sets are left untouched.
 
-**Advanced Features Implemented:**
-- Custom data balancing function with ImageDataGenerator
-- Multiple callback integration (EarlyStopping + ReduceLROnPlateau)
-- Comprehensive model saving and history tracking
-- Systematic comparison of different dataset configurations
+## Project 2 – Support Vector Machines
 
-**Key Results:**
-- Achieved 80%+ accuracy with balanced dataset and advanced optimization
-- Demonstrated significant improvement over baseline through optimization techniques
-- Successfully implemented and compared multiple CNN variants
-- Comprehensive analysis of the impact of different regularization techniques
+| Model | Data | Test accuracy |
+|---|---|---|
+| Linear SVM, raw pixels | 50 artists | 24.4% |
+| RBF SVM, raw pixels | 50 artists | 27.9% |
+| RBF SVM, raw pixels (C = 10, gamma = scale, chosen by grid search with cross-validation) | 11 artists | 54.1% |
+| RBF SVM, one-vs-one | 11 artists | 56.0% |
+| SVM after PCA (90% and 97% of variance kept) | 11 artists | 52–53% |
+| **RBF SVM on CNN features** (penultimate layer of the Project 1 CNN) | 11 artists | **68.2%** |
 
-### Project 2: Support Vector Machines (SVMs) with Feature Engineering
-**Objective:** Implement and optimize SVM classifiers with various kernels and advanced feature engineering techniques for artist classification
+On the same CNN features, an MLP reached 67.0%, k-NN 60.5% and Nearest Centroid 59.1%. The main finding: the representation matters more than the classifier. Features learned by the CNN raised the SVM from 54% to 68%.
 
-**Key Components:**
-- **Comprehensive SVM Analysis:** Multiple kernel implementations and optimization strategies
-  - **Linear SVM:** Baseline comparison with C=1.0
-  - **RBF SVM:** Non-linear classification with gamma='scale'
-  - **SVM with PCA:** Dimensionality reduction preserving 90% and 97% variance
-  - **Hybrid CNN+SVM:** Feature extraction from pre-trained CNN models
-- **Advanced Feature Engineering:**
-  - **Principal Component Analysis (PCA):** Systematic dimensionality reduction analysis
-  - **CNN Feature Extraction:** Using pre-trained model's penultimate layer features
-  - **Raw Pixel Analysis:** Direct classification from flattened 128×128×3 images
-  - **Decision Boundary Visualization:** t-SNE and PCA plots for understanding SVM decisions
-- **Multi-Dataset Evaluation:**
-  - Full 50-artist dataset analysis
-  - Focused 11-artist subset (200+ paintings each) for detailed comparison
-  - Systematic performance evaluation across different data preprocessing techniques
-- **Advanced Visualization:**
-  - 3D PCA scatter plots with artist-specific color coding
-  - t-SNE visualization of SVM decision functions
-  - Decision boundary analysis in transformed feature space
-  - Confusion matrices and detailed classification reports
+## Project 3 – RBF neural network from scratch
 
-**Methodological Innovations:**
-- **Hybrid Architecture:** CNN feature extraction + SVM classification pipeline
-- **Feature Space Analysis:** Comprehensive comparison of raw pixels vs. engineered features vs. deep features
-- **Systematic Hyperparameter Study:** Grid search across different C values and kernel parameters
-- **Performance Benchmarking:** Direct comparison with CNN-only approaches
+An RBF network implemented as a scikit-learn transformer (`BaseEstimator`, `TransformerMixin`), so it plugs into a `Pipeline`:
 
-**Key Results:**
-- **RBF SVM (Raw Features):** ~75% accuracy on full dataset
-- **CNN Features + SVM:** ~88% accuracy - best overall performance
-- **PCA + SVM:** Maintained performance with significant computational efficiency gains
-- **Hybrid Approach Validation:** Demonstrated superiority of combining deep learning feature extraction with traditional classifiers
-- **Feature Analysis:** Proved that CNN-extracted features are significantly more effective than raw pixel values
+1. **Centers:** k-means clustering, or a random subset of training samples
+2. **Hidden layer:** Gaussian activations exp(−‖x − c‖² / 2σ²), with σ set to the mean distance between centers
+3. **Output layer:** multinomial logistic regression (softmax)
 
-### Project 3: Radial Basis Function Neural Networks (RBFNNs) - Custom Implementation
-**Objective:** Design and implement a complete RBFNN system from scratch, comparing various configurations and integration approaches
+| Configuration (600 centers, C = 100) | Test accuracy | Training time |
+|---|---|---|
+| Raw pixels, 50 artists | 21% | 232 s |
+| Raw pixels, 11 artists | 42% | 149 s |
+| CNN features, 11 artists, k-means centers | 64% | 6.5 s |
+| **CNN features, 11 artists, random centers** | **67%** | 12.9 s |
 
-**Key Components:**
-- **Custom RBFNN Implementation:** Built entirely from ground up using scikit-learn interfaces
-  - **RBFTransformer Class:** Custom transformer implementing BaseEstimator and TransformerMixin
-  - **K-means Center Selection:** Automatic determination of RBF centers using clustering
-  - **Gaussian RBF Functions:** exp(-||x-c||²/2σ²) with adaptive sigma calculation
-  - **Two-Stage Training:** Unsupervised center selection + supervised output layer training
-- **Comprehensive Hyperparameter Optimization:**
-  - **RBF Centers:** Systematic evaluation of 100, 200, 300, 400, 500, 600, 700 centers
-  - **Regularization Parameter C:** Testing values 0.1, 1, 10, 100, 1000
-  - **Sigma Parameter:** Automatic calculation vs. manual tuning
-  - **Class Weighting:** Balanced class weights for handling data imbalance
-- **Advanced Integration Approaches:**
-  - **RBFNN with Raw Features:** Direct pixel-level classification
-  - **RBFNN with CNN Features:** Integration with pre-trained CNN feature extraction
-  - **Multi-Dataset Analysis:** Evaluation on full dataset vs. balanced 11-artist subset
-- **Scientific Methodology:**
-  - **Systematic Experimentation:** Grid search across all hyperparameter combinations
-  - **Performance Benchmarking:** Direct comparison with CNN and SVM approaches
-  - **Statistical Analysis:** Comprehensive evaluation of different configurations
+## Summary (11 artists with 200+ paintings each)
 
-**Technical Implementation Details:**
-- **Pipeline Architecture:** Seamless integration with scikit-learn Pipeline
-- **Memory Optimization:** Efficient handling of high-dimensional image data
-- **Reproducible Results:** Fixed random seeds for consistent experimentation
-- **Model Persistence:** Save/load functionality for trained RBFNN models
+| Approach | Best test accuracy |
+|---|---|
+| CNN (Project 1) | 64.5% |
+| **SVM on CNN features (Project 2)** | **68.2%** |
+| RBF network on CNN features (Project 3) | 67% |
 
-**Research Contributions:**
-- **Custom Neural Network Design:** Demonstrated ability to implement neural networks from mathematical foundations
-- **Hybrid Architecture Analysis:** Systematic comparison of RBFNN integration with modern deep learning
-- **Computational Efficiency Study:** Analysis of RBFNN performance vs. computational complexity trade-offs
-
-**Key Results:**
-- **Best Configuration:** 700 RBF centers with C=100 regularization
-- **Performance Achievement:** ~85% accuracy competitive with established methods
-- **Efficiency Demonstration:** Lower computational complexity compared to full CNN training
-- **Hybrid Success:** RBFNN + CNN features showed promising results
-- **Scientific Validation:** Comprehensive hyperparameter study validated optimal configurations
-
-## 🛠️ Technical Implementation
-
-### Technologies Used
-- **Programming Language:** Python 3.8+
-- **Deep Learning:** TensorFlow/Keras 2.x
-- **Machine Learning:** Scikit-learn, NumPy, SciPy
-- **Data Processing:** Pandas, PIL (Python Imaging Library)
-- **Visualization:** Matplotlib, Seaborn
-- **Model Persistence:** Joblib, HDF5
-
-### Key Features
-- **Modular Code Architecture:** Reusable components across projects
-- **Comprehensive Evaluation:** Accuracy, precision, recall, F1-score
-- **Visualization Tools:** 
-  - PCA scatter plots for data exploration
-  - t-SNE visualizations for high-dimensional data
-  - Confusion matrices and classification reports
-  - Training curves and loss visualization
-- **Model Persistence:** Save/load trained models for future use
-- **Reproducible Results:** Fixed random seeds for consistency
-
-## 📊 Results Summary
-
-| Project | Best Model | Test Accuracy | Key Innovation |
-|---------|------------|---------------|----------------|
-| Project 1 | CNN + Advanced Optimization | ~80% | Data augmentation + class balancing |
-| Project 2 | CNN Features + SVM | ~88% | Hybrid feature extraction approach |
-| Project 3 | RBFNN (700 centers) | ~85% | Custom RBF implementation from scratch |
-
-### Performance Analysis Summary
-- **Project 1 (CNN):** Demonstrated mastery of modern deep learning techniques through comprehensive optimization strategies including advanced data augmentation, intelligent class balancing, and sophisticated regularization methods
-- **Project 2 (SVM):** Proved that hybrid approaches combining deep learning feature extraction with traditional classifiers can achieve superior results, with CNN+SVM reaching 88% accuracy - the highest across all projects
-- **Project 3 (RBFNN):** Successfully implemented a complete neural network from mathematical foundations, achieving competitive 85% accuracy while demonstrating deep understanding of neural network theory and practice
-- **Cross-Project Innovation:** Each project built upon previous learnings, showing progression from applying existing techniques (CNN) to engineering hybrid solutions (SVM) to creating original implementations (RBFNN)
-
-### Technical Skills Developed
-- **Deep Learning:** Advanced CNN architecture design, optimization, and regularization techniques
-- **Traditional ML:** Comprehensive SVM implementation with multiple kernels and feature engineering approaches
-- **Custom Neural Networks:** Complete RBFNN implementation from mathematical foundations using scientific computing principles
-- **Feature Engineering:** Advanced PCA analysis, CNN feature extraction, and hybrid model development
-- **Model Evaluation:** Cross-validation, comprehensive performance metrics, and statistical analysis
-- **Advanced Optimization:** Learning rate scheduling, early stopping, intelligent class balancing, and hyperparameter tuning
-- **Data Preprocessing:** Custom augmentation strategies, class balancing algorithms, and dataset optimization
-- **Scientific Computing:** Implementation of mathematical algorithms using NumPy and scikit-learn frameworks
-
-### Research & Analysis
-- **Comparative Studies:** Systematic three-way comparison of CNN, SVM, and RBFNN approaches with rigorous methodology
-- **Hyperparameter Optimization:** Comprehensive grid search and optimization across multiple model types and configurations
-- **Data Visualization:** Advanced plotting techniques including 3D PCA, t-SNE, decision boundaries, and training curve analysis
-- **Performance Optimization:** Multi-faceted approach to improving model accuracy through data augmentation, feature engineering, and architectural improvements
-- **Scientific Methodology:** Rigorous experimental design with controlled variables, statistical analysis, and reproducible results
-- **Algorithm Implementation:** Demonstration of ability to implement complex algorithms from theoretical foundations
-- **Hybrid Architecture Design:** Innovation in combining different ML approaches for optimal performance
-
-## 🔧 Prerequisites & Setup
-
-### Required Libraries
-- **Python 3.8+**
-- **TensorFlow/Keras 2.x** for deep learning (Project 1)
-- **Scikit-learn** for traditional ML algorithms (Projects 2 & 3)
-- **NumPy, Pandas** for data manipulation
-- **Matplotlib, Seaborn** for visualization
-- **PIL (Pillow)** for image processing
-
-### Installation
-```bash
-pip install tensorflow>=2.8.0 scikit-learn>=1.0.0 numpy pandas matplotlib seaborn pillow
-```
-
-Each project is self-contained in its respective Jupyter notebook with detailed explanations, code implementation, and analysis.
-
-## 📁 Repository Structure
+## Repository structure
 
 ```
-├── Project_1_CNN_Optimization/
-│   ├── First_Project.ipynb          # Complete CNN implementation with optimization
-│   └── Project_1_Report.pdf         # Detailed analysis and results
-├── Project_2_SVM_Analysis/
-│   ├── Second_Project.ipynb         # SVM implementation and feature engineering
-│   └── Project_2_Report.pdf         # Comprehensive SVM analysis report
-├── Project_3_RBFNN_Implementation/
-│   ├── Third_Project.ipynb          # Custom RBFNN implementation from scratch
-│   └── Project_3_Report.pdf         # RBFNN theory and experimental results
-└── README.md                        # This comprehensive documentation
+Project_1_CNN_Optimization/      First_Project.ipynb, Project_1_Report.pdf
+Project_2_SVM_Analysis/          Second_Project.ipynb, Project_2_Report.pdf
+Project_3_RBFNN_Implementation/  Third_Project.ipynb, Project_3_Report.pdf
 ```
 
-### Project Files Description
-- **Jupyter Notebooks:** Complete, self-contained implementations with detailed explanations, visualizations, and analysis
-- **PDF Reports:** Comprehensive academic reports documenting methodology, experiments, results, and conclusions for each project
-- **Self-Contained:** Each project folder contains everything needed to understand and reproduce the work
+The reports (in Greek) describe each experiment and include the training curves.
 
-## 🎯 Key Learning Outcomes
+## How to run
 
-### Technical Skills Developed
-- **Deep Learning:** CNN architecture design, training, and optimization
-- **Traditional ML:** SVM, KNN, ensemble methods implementation
-- **Feature Engineering:** PCA, feature extraction, data augmentation
-- **Model Evaluation:** Cross-validation, performance metrics, statistical analysis
-- **Neural Networks:** Custom RBFNN implementation from scratch
+1. Download the dataset from Kaggle and update the dataset path in the first cells of each notebook.
+2. Install the dependencies:
+   ```
+   pip install tensorflow scikit-learn numpy pandas matplotlib seaborn pillow
+   ```
+3. Run the notebooks in order. Projects 2 and 3 reuse the CNN trained in Project 1 as a feature extractor.
 
-### Research & Analysis
-- **Comparative Studies:** Systematic comparison of different algorithms
-- **Hyperparameter Tuning:** Grid search and optimization techniques
-- **Data Visualization:** Effective presentation of high-dimensional data
-- **Scientific Reporting:** Comprehensive documentation and analysis
+## Limitations
 
-## 📈 Performance Analysis
-
-### Key Findings
-1. **Progressive Learning Approach:** Each project demonstrated increasing sophistication - from optimizing existing architectures (CNN) to engineering novel hybrid solutions (CNN+SVM) to implementing custom algorithms from scratch (RBFNN)
-2. **Hybrid Architecture Superiority:** The CNN+SVM approach achieved the highest accuracy (88%), validating the effectiveness of combining deep learning feature extraction with traditional classification methods
-3. **Custom Implementation Success:** The from-scratch RBFNN implementation achieved competitive 85% accuracy, demonstrating deep understanding of neural network mathematical foundations
-4. **Advanced Optimization Impact:** Systematic application of modern techniques (data augmentation, class balancing, learning rate scheduling) significantly improved CNN performance beyond baseline implementations
-5. **Feature Engineering Importance:** Comprehensive analysis across all three projects confirmed that proper feature representation is crucial, with CNN-extracted features consistently outperforming raw pixel values
-6. **Scientific Methodology Validation:** Rigorous experimental design with controlled variables and systematic hyperparameter optimization led to reliable and reproducible results across all approaches
-
-### Challenges Addressed
-- **Complex Class Imbalance:** Developed and implemented intelligent oversampling with augmentation combined with strategic undersampling for optimal dataset balance
-- **Overfitting Prevention:** Successfully applied multiple complementary regularization techniques including dropout, batch normalization, early stopping, and learning rate scheduling
-- **High-Dimensional Feature Representation:** Systematic comparison and optimization of raw pixels vs. PCA-reduced features vs. CNN-extracted features across multiple algorithms
-- **Computational Efficiency Optimization:** Balanced model complexity with training time through strategic architecture choices and preprocessing optimization
-- **Custom Algorithm Implementation:** Successfully translated mathematical theory into working code for RBFNN, demonstrating deep understanding of neural network fundamentals
-- **Multi-Algorithm Integration:** Developed seamless hybrid architectures combining strengths of different machine learning approaches
-- **Scientific Rigor:** Maintained reproducible experimental conditions while systematically exploring large hyperparameter spaces across three different algorithmic approaches
+- Each result comes from a single train/validation/test split and a single run, so differences of a few points (e.g. 64% vs 67% in Project 3) may be within noise.
+- The 11-artist results are not directly comparable with the 50-artist ones: fewer classes and more images per class make the task easier.
